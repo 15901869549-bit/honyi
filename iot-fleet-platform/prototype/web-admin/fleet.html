@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编队管理 - IoT Fleet Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background: #f0f2f5;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: #001529;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-menu {
+            padding: 16px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.65);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: white;
+            background: #1890ff;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .main-content {
+            margin-left: 240px;
+            min-height: 100vh;
+        }
+
+        .header {
+            height: 64px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+
+        .breadcrumb {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #1890ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .page-content {
+            padding: 24px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        .btn-default {
+            background: white;
+            border: 1px solid #d9d9d9;
+            color: #666;
+        }
+
+        .fleet-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .fleet-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .fleet-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            border-color: #1890ff;
+        }
+
+        .fleet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .fleet-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .fleet-status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .fleet-status.active {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .fleet-status.idle {
+            background: #f5f5f5;
+            color: #999;
+        }
+
+        .fleet-info {
+            margin-bottom: 16px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #999;
+        }
+
+        .info-value {
+            color: #262626;
+            font-weight: 500;
+        }
+
+        .fleet-members {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .member-tag {
+            padding: 4px 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .member-tag.leader {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .health-bar {
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .health-fill.good {
+            background: #52c41a;
+        }
+
+        .health-fill.warning {
+            background: #fa8c16;
+        }
+
+        .fleet-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .fleet-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        @media (max-width: 1200px) {
+            .fleet-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .fleet-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-robot"></i>
+            <span style="margin-left: 8px;">IoT Fleet</span>
+        </div>
+        <nav class="nav-menu">
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>总览看板</span>
+            </a>
+            <a href="map.html" class="nav-item">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>地图监控</span>
+            </a>
+            <a href="devices.html" class="nav-item">
+                <i class="fas fa-robot"></i>
+                <span>设备管理</span>
+            </a>
+            <a href="fleet.html" class="nav-item active">
+                <i class="fas fa-users"></i>
+                <span>编队管理</span>
+            </a>
+            <a href="alerts.html" class="nav-item">
+                <i class="fas fa-bell"></i>
+                <span>告警中心</span>
+            </a>
+            <a href="screen.html" class="nav-item">
+                <i class="fas fa-desktop"></i>
+                <span>数据大屏</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="breadcrumb">
+                首页 / 编队管理
+            </div>
+            <div class="header-right">
+                <button class="btn btn-primary">
+                    <i class="fas fa-plus"></i>
+                    创建编队
+                </button>
+                <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <div class="avatar">管</div>
+                    <span>管理员</span>
+                    <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <!-- 统计卡片 -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 24px;">
+                <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                    <div style="color: #666; font-size: 14px; margin-bottom: 8px;">编队总数</div>
+                    <div style="font-size: 32px; font-weight: 600; color: #262626;">12</div>
+                </div>
+                <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                    <div style="color: #666; font-size: 14px; margin-bottom: 8px;">执行中</div>
+                    <div style="font-size: 32px; font-weight: 600; color: #1890ff;">8</div>
+                </div>
+                <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                    <div style="color: #666; font-size: 14px; margin-bottom: 8px;">空闲待命</div>
+                    <div style="font-size: 32px; font-weight: 600; color: #52c41a;">4</div>
+                </div>
+                <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                    <div style="color: #666; font-size: 14px; margin-bottom: 8px;">平均健康度</div>
+                    <div style="font-size: 32px; font-weight: 600; color: #fa8c16;">91%</div>
+                </div>
+            </div>
+
+            <!-- 编队卡片列表 -->
+            <div class="fleet-grid">
+                <!-- Fleet A001 -->
+                <div class="fleet-card">
+                    <div class="fleet-header">
+                        <span class="fleet-name">Fleet-A001</span>
+                        <span class="fleet-status active">
+                            <i class="fas fa-play-circle"></i> 执行中
+                        </span>
+                    </div>
+
+                    <div class="health-bar">
+                        <div class="health-fill good" style="width: 95%;"></div>
+                    </div>
+
+                    <div class="fleet-info">
+                        <div class="info-row">
+                            <span class="info-label">领队</span>
+                            <span class="info-value">NAV001</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">成员数</span>
+                            <span class="info-value">4 台</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">队形</span>
+                            <span class="info-value">一字纵队</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">当前任务</span>
+                            <span class="info-value">TASK-20240323-001</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">位置</span>
+                            <span class="info-value">A区仓库</span>
+                        </div>
+                    </div>
+
+                    <div class="fleet-members">
+                        <span class="member-tag leader">
+                            <i class="fas fa-crown"></i> NAV001
+                        </span>
+                        <span class="member-tag">FCU001</span>
+                        <span class="member-tag">FCU002</span>
+                        <span class="member-tag">FCU003</span>
+                    </div>
+
+                    <div class="fleet-actions">
+                        <button class="btn btn-primary">详情</button>
+                        <button class="btn btn-default">解散</button>
+                    </div>
+                </div>
+
+                <!-- Fleet B003 -->
+                <div class="fleet-card">
+                    <div class="fleet-header">
+                        <span class="fleet-name">Fleet-B003</span>
+                        <span class="fleet-status idle">
+                            <i class="fas fa-pause-circle"></i> 空闲
+                        </span>
+                    </div>
+
+                    <div class="health-bar">
+                        <div class="health-fill good" style="width: 88%;"></div>
+                    </div>
+
+                    <div class="fleet-info">
+                        <div class="info-row">
+                            <span class="info-label">领队</span>
+                            <span class="info-value">NAV002</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">成员数</span>
+                            <span class="info-value">5 台</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">队形</span>
+                            <span class="info-value">三角队形</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">当前任务</span>
+                            <span class="info-value">--</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">位置</span>
+                            <span class="info-value">B区停车场</span>
+                        </div>
+                    </div>
+
+                    <div class="fleet-members">
+                        <span class="member-tag leader">
+                            <i class="fas fa-crown"></i> NAV002
+                        </span>
+                        <span class="member-tag">FCU008</span>
+                        <span class="member-tag">FCU009</span>
+                        <span class="member-tag">FCU010</span>
+                        <span class="member-tag">+1</span>
+                    </div>
+
+                    <div class="fleet-actions">
+                        <button class="btn btn-primary">分配任务</button>
+                        <button class="btn btn-default">编辑</button>
+                    </div>
+                </div>
+
+                <!-- Fleet A002 -->
+                <div class="fleet-card" style="border-color: #fa8c16;">
+                    <div class="fleet-header">
+                        <span class="fleet-name">Fleet-A002</span>
+                        <span class="fleet-status active" style="background: #fff7e6; color: #fa8c16;">
+                            <i class="fas fa-exclamation-triangle"></i> 警告
+                        </span>
+                    </div>
+
+                    <div class="health-bar">
+                        <div class="health-fill warning" style="width: 72%;"></div>
+                    </div>
+
+                    <div class="fleet-info">
+                        <div class="info-row">
+                            <span class="info-label">领队</span>
+                            <span class="info-value">NAV003</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">成员数</span>
+                            <span class="info-value">3 台</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">队形</span>
+                            <span class="info-value">一字纵队</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">当前任务</span>
+                            <span class="info-value">TASK-20240323-003</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">位置</span>
+                            <span class="info-value">C区装卸区</span>
+                        </div>
+                    </div>
+
+                    <div class="fleet-members">
+                        <span class="member-tag leader">
+                            <i class="fas fa-crown"></i> NAV003
+                        </span>
+                        <span class="member-tag">FCU005</span>
+                        <span class="member-tag" style="background: #fff1f0; color: #ff4d4f;">FCU006 ⚠️</span>
+                    </div>
+
+                    <div class="fleet-actions">
+                        <button class="btn btn-primary">处理告警</button>
+                        <button class="btn btn-default">详情</button>
+                    </div>
+                </div>
+
+                <!-- Fleet C005 -->
+                <div class="fleet-card">
+                    <div class="fleet-header">
+                        <span class="fleet-name">Fleet-C005</span>
+                        <span class="fleet-status active">
+                            <i class="fas fa-play-circle"></i> 执行中
+                        </span>
+                    </div>
+
+                    <div class="health-bar">
+                        <div class="health-fill good" style="width: 96%;"></div>
+                    </div>
+
+                    <div class="fleet-info">
+                        <div class="info-row">
+                            <span class="info-label">领队</span>
+                            <span class="info-value">NAV004</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">成员数</span>
+                            <span class="info-value">6 台</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">队形</span>
+                            <span class="info-value">V字队形</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">当前任务</span>
+                            <span class="info-value">TASK-20240323-005</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">位置</span>
+                            <span class="info-value">D区转运中心</span>
+                        </div>
+                    </div>
+
+                    <div class="fleet-members">
+                        <span class="member-tag leader">
+                            <i class="fas fa-crown"></i> NAV004
+                        </span>
+                        <span class="member-tag">FCU011</span>
+                        <span class="member-tag">FCU012</span>
+                        <span class="member-tag">+3</span>
+                    </div>
+
+                    <div class="fleet-actions">
+                        <button class="btn btn-primary">详情</button>
+                        <button class="btn btn-default">解散</button>
+                    </div>
+                </div>
+
+                <!-- 添加新编队卡片 -->
+                <div class="fleet-card" style="border: 2px dashed #d9d9d9; display: flex; align-items: center; justify-content: center; cursor: pointer; min-height: 400px;">
+                    <div style="text-align: center; color: #999;">
+                        <i class="fas fa-plus" style="font-size: 48px; margin-bottom: 16px;"></i>
+                        <div style="font-size: 16px;">创建新编队</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

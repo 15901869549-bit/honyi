@@ -1,0 +1,177 @@
+# IoT Fleet Platform - Docker Compose
+# 定义所有服务，开发/生产统一部署
+version: '3.8'
+
+services:
+  # ==================== 基础设施层 ====================
+  mongodb:
+    image: mongo:7.0
+    container_name: iot-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: iot_platform
+    volumes:
+      - mongo_data:/data/db
+      - ./ops/docker/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    networks:
+      - iot-network
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: iot-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: admin123456
+      DOCKER_INFLUXDB_INIT_ORG: iot-fleet
+      DOCKER_INFLUXDB_INIT_BUCKET: telemetry
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - iot-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: iot-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - iot-network
+
+  emqx:
+    image: emqx:5.5
+    container_name: iot-emqx
+    restart: unless-stopped
+    ports:
+      - "1883:1883"      # MQTT
+      - "8883:8883"      # MQTT over TLS
+      - "8083:8083"      # MQTT over WebSocket
+      - "18083:18083"    # EMQX Dashboard
+    environment:
+      EMQX_NODE_NAME: emqx@127.0.0.1
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: admin123
+    volumes:
+      - emqx_data:/opt/emqx/data
+      - ./iot-hub/emqx/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+    networks:
+      - iot-network
+
+  # ==================== 业务服务层 ====================
+  device-service:
+    build:
+      context: ./backend
+      dockerfile: services/device/Dockerfile
+    container_name: iot-device-service
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    environment:
+      - SERVICE_NAME=device-service
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/iot_platform?authSource=admin
+      - REDIS_URI=redis://redis:6379/0
+      - EMQX_HOST=emqx
+      - EMQX_PORT=1883
+      - LOG_LEVEL=info
+    depends_on:
+      - mongodb
+      - redis
+      - emqx
+    networks:
+      - iot-network
+
+  monitor-service:
+    build:
+      context: ./backend
+      dockerfile: services/monitor/Dockerfile
+    container_name: iot-monitor-service
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      - SERVICE_NAME=monitor-service
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/iot_platform?authSource=admin
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=admin-token
+      - INFLUXDB_ORG=iot-fleet
+      - INFLUXDB_BUCKET=telemetry
+      - REDIS_URI=redis://redis:6379/0
+    depends_on:
+      - mongodb
+      - influxdb
+      - redis
+    networks:
+      - iot-network
+
+  alert-service:
+    build:
+      context: ./backend
+      dockerfile: services/alert/Dockerfile
+    container_name: iot-alert-service
+    restart: unless-stopped
+    ports:
+      - "8003:8000"
+    environment:
+      - SERVICE_NAME=alert-service
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/iot_platform?authSource=admin
+      - REDIS_URI=redis://redis:6379/0
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - iot-network
+
+  # ==================== 前端层 ====================
+  web-admin:
+    build:
+      context: ./frontend/web-admin
+      dockerfile: Dockerfile
+    container_name: iot-web-admin
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      - API_BASE_URL=http://localhost:8080
+      - GAODE_MAP_KEY=your_gaode_key_here
+    networks:
+      - iot-network
+
+  # ==================== 网关层 ====================
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: gateway/Dockerfile
+    container_name: iot-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - DEVICE_SERVICE_URL=http://device-service:8000
+      - MONITOR_SERVICE_URL=http://monitor-service:8000
+      - ALERT_SERVICE_URL=http://alert-service:8000
+    depends_on:
+      - device-service
+      - monitor-service
+      - alert-service
+    networks:
+      - iot-network
+
+volumes:
+  mongo_data:
+  influxdb_data:
+  redis_data:
+  emqx_data:
+
+networks:
+  iot-network:
+    driver: bridge

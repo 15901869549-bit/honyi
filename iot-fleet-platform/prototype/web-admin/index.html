@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Fleet Platform - 智能跟随机器人管理平台</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- 高德地图 -->
+    <script src="https://webapi.amap.com/maps?v=2.0&key=您的高德Key"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background: #f0f2f5;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 240px;
+            background: #001529;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+
+        .sidebar.collapsed {
+            width: 80px;
+        }
+
+        .logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-menu {
+            padding: 16px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.65);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: white;
+            background: #1890ff;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            margin-left: 240px;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .sidebar.collapsed + .main-content {
+            margin-left: 80px;
+        }
+
+        /* 顶部导航 */
+        .header {
+            height: 64px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .collapse-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .collapse-btn:hover {
+            background: #f0f0f0;
+        }
+
+        .breadcrumb {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .header-icon:hover {
+            background: #f0f0f0;
+        }
+
+        .badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 8px;
+            height: 8px;
+            background: #ff4d4f;
+            border-radius: 50%;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .user-info:hover {
+            background: #f0f0f0;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #1890ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        /* 页面内容 */
+        .page-content {
+            padding: 24px;
+        }
+
+        /* 统计卡片 */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .stat-title {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-icon.blue {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .stat-icon.green {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .stat-icon.orange {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .stat-icon.red {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: #262626;
+            margin-bottom: 8px;
+        }
+
+        .stat-footer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .stat-trend {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .trend-up {
+            color: #52c41a;
+        }
+
+        .trend-down {
+            color: #ff4d4f;
+        }
+
+        /* 图表卡片 */
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chart-btn {
+            padding: 4px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .chart-btn:hover, .chart-btn.active {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        .chart-container {
+            height: 300px;
+        }
+
+        /* 两列布局 */
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        /* 列表样式 */
+        .list-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .list-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .list-more {
+            color: #1890ff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .list-content {
+            padding: 12px 0;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid #f5f5f5;
+            transition: all 0.3s;
+        }
+
+        .list-item:hover {
+            background: #fafafa;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 16px;
+        }
+
+        .item-icon.success {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .item-icon.warning {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .item-icon.error {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-title {
+            font-size: 14px;
+            color: #262626;
+            margin-bottom: 4px;
+        }
+
+        .item-desc {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .item-time {
+            font-size: 12px;
+            color: #bfbfbf;
+        }
+
+        .item-status {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 12px;
+        }
+
+        .status-online {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .status-offline {
+            background: #f5f5f5;
+            color: #999;
+        }
+
+        .status-warning {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .stat-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .stat-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">
+            <i class="fas fa-robot"></i>
+            <span style="margin-left: 8px;">IoT Fleet</span>
+        </div>
+        <nav class="nav-menu">
+            <a href="index.html" class="nav-item active">
+                <i class="fas fa-home"></i>
+                <span>总览看板</span>
+            </a>
+            <a href="map.html" class="nav-item">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>地图监控</span>
+            </a>
+            <a href="devices.html" class="nav-item">
+                <i class="fas fa-robot"></i>
+                <span>设备管理</span>
+            </a>
+            <a href="fleet.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>编队管理</span>
+            </a>
+            <a href="alerts.html" class="nav-item">
+                <i class="fas fa-bell"></i>
+                <span>告警中心</span>
+            </a>
+            <a href="screen.html" class="nav-item">
+                <i class="fas fa-desktop"></i>
+                <span>数据大屏</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="header-left">
+                <div class="collapse-btn" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </div>
+                <div class="breadcrumb">
+                    首页 / 总览看板
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-icon">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div class="header-icon">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge"></span>
+                </div>
+                <div class="header-icon">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div class="user-info">
+                    <div class="avatar">管</div>
+                    <span>管理员</span>
+                    <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <!-- 统计卡片 -->
+            <div class="stat-cards">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">设备总数</div>
+                            <div class="stat-value">128</div>
+                        </div>
+                        <div class="stat-icon blue">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                    </div>
+                    <div class="stat-footer">
+                        <span class="stat-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            12%
+                        </span>
+                        <span style="color: #999;">较上月</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">在线设备</div>
+                            <div class="stat-value">115</div>
+                        </div>
+                        <div class="stat-icon green">
+                            <i class="fas fa-wifi"></i>
+                        </div>
+                    </div>
+                    <div class="stat-footer">
+                        <span class="stat-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            5%
+                        </span>
+                        <span style="color: #999;">在线率 89.8%</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">告警数量</div>
+                            <div class="stat-value" style="color: #ff4d4f;">5</div>
+                        </div>
+                        <div class="stat-icon red">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                    <div class="stat-footer">
+                        <span class="stat-trend trend-down">
+                            <i class="fas fa-arrow-down"></i>
+                            3
+                        </span>
+                        <span style="color: #999;">较昨日</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">活跃编队</div>
+                            <div class="stat-value">12</div>
+                        </div>
+                        <div class="stat-icon orange">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="stat-footer">
+                        <span class="stat-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            2
+                        </span>
+                        <span style="color: #999;">较昨日</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="two-columns">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">设备状态分布</span>
+                        <div class="chart-actions">
+                            <button class="chart-btn active">今日</button>
+                            <button class="chart-btn">本周</button>
+                            <button class="chart-btn">本月</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="statusChart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">设备在线趋势</span>
+                        <div class="chart-actions">
+                            <button class="chart-btn active">24小时</button>
+                            <button class="chart-btn">7天</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="trendChart"></div>
+                </div>
+            </div>
+
+            <!-- 列表区域 -->
+            <div class="two-columns">
+                <div class="list-card">
+                    <div class="list-header">
+                        <span class="list-title">最新告警</span>
+                        <span class="list-more">查看更多</span>
+                    </div>
+                    <div class="list-content">
+                        <div class="list-item">
+                            <div class="item-icon error">
+                                <i class="fas fa-exclamation"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">电机过热告警 - FCU003</div>
+                                <div class="item-desc">电机温度超过100°C，请立即检查</div>
+                            </div>
+                            <span class="item-status status-warning">未处理</span>
+                            <span class="item-time">10分钟前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon warning">
+                                <i class="fas fa-battery-quarter"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">低电量提醒 - FCU015</div>
+                                <div class="item-desc">电量低于20%，建议充电</div>
+                            </div>
+                            <span class="item-status status-warning">未处理</span>
+                            <span class="item-time">25分钟前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon warning">
+                                <i class="fas fa-link"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">队形偏差 - Fleet-A002</div>
+                                <div class="item-desc">编队成员FCU008位置偏差超过0.5m</div>
+                            </div>
+                            <span class="item-status status-online">已处理</span>
+                            <span class="item-time">1小时前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon success">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">任务完成 - TASK-20240323-008</div>
+                                <div class="item-desc">运输任务已完成，用时45分钟</div>
+                            </div>
+                            <span class="item-status status-online">已完成</span>
+                            <span class="item-time">2小时前</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="list-card">
+                    <div class="list-header">
+                        <span class="list-title">设备动态</span>
+                        <span class="list-more">查看更多</span>
+                    </div>
+                    <div class="list-content">
+                        <div class="list-item">
+                            <div class="item-icon success">
+                                <i class="fas fa-sign-in-alt"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">FCU032 上线</div>
+                                <div class="item-desc">设备已成功连接到平台</div>
+                            </div>
+                            <span class="item-status status-online">在线</span>
+                            <span class="item-time">5分钟前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon warning">
+                                <i class="fas fa-pause-circle"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">FCU018 进入维护模式</div>
+                                <div class="item-desc">开始执行定期维护任务</div>
+                            </div>
+                            <span class="item-status status-offline">维护中</span>
+                            <span class="item-time">15分钟前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon success">
+                                <i class="fas fa-play-circle"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">Fleet-B003 开始任务</div>
+                                <div class="item-desc">编队开始执行TASK-20240323-009</div>
+                            </div>
+                            <span class="item-status status-online">执行中</span>
+                            <span class="item-time">30分钟前</span>
+                        </div>
+                        <div class="list-item">
+                            <div class="item-icon error">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-title">FCU007 离线</div>
+                                <div class="item-desc">心跳超时，已标记为离线</div>
+                            </div>
+                            <span class="item-status status-offline">离线</span>
+                            <span class="item-time">1小时前</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 侧边栏折叠
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('collapsed');
+        }
+
+        // 设备状态分布饼图
+        const statusChart = echarts.init(document.getElementById('statusChart'));
+        const statusOption = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                right: 10,
+                top: 'center',
+                data: ['在线', '离线', '故障', '维护中', '空闲']
+            },
+            series: [{
+                type: 'pie',
+                radius: ['50%', '70%'],
+                center: ['40%', '50%'],
+                avoidLabelOverlap: false,
+                label: {
+                    show: false,
+                    position: 'center'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 20,
+                        fontWeight: 'bold'
+                    }
+                },
+                labelLine: {
+                    show: false
+                },
+                data: [
+                    { value: 115, name: '在线', itemStyle: { color: '#52c41a' } },
+                    { value: 5, name: '离线', itemStyle: { color: '#999999' } },
+                    { value: 3, name: '故障', itemStyle: { color: '#ff4d4f' } },
+                    { value: 2, name: '维护中', itemStyle: { color: '#fa8c16' } },
+                    { value: 3, name: '空闲', itemStyle: { color: '#1890ff' } }
+                ]
+            }]
+        };
+        statusChart.setOption(statusOption);
+
+        // 设备在线趋势折线图
+        const trendChart = echarts.init(document.getElementById('trendChart'));
+        const hours = Array.from({length: 24}, (_, i) => i + ':00');
+        const trendOption = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: hours,
+                axisLine: {
+                    lineStyle: {
+                        color: '#d9d9d9'
+                    }
+                },
+                axisLabel: {
+                    color: '#666'
+                }
+            },
+            yAxis: {
+                type: 'value',
+                min: 80,
+                max: 130,
+                axisLine: {
+                    show: false
+                },
+                axisTick: {
+                    show: false
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#f0f0f0'
+                    }
+                },
+                axisLabel: {
+                    color: '#666'
+                }
+            },
+            series: [{
+                name: '在线设备',
+                type: 'line',
+                smooth: true,
+                symbol: 'none',
+                lineStyle: {
+                    color: '#1890ff',
+                    width: 3
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                        offset: 0,
+                        color: 'rgba(24,144,255,0.3)'
+                    }, {
+                        offset: 1,
+                        color: 'rgba(24,144,255,0.05)'
+                    }])
+                },
+                data: [98, 102, 105, 108, 110, 112, 115, 118, 120, 122, 123, 124,
+                       125, 124, 123, 122, 120, 118, 116, 114, 112, 110, 108, 115]
+            }]
+        };
+        trendChart.setOption(trendOption);
+
+        // 窗口大小改变时重新渲染图表
+        window.addEventListener('resize', function() {
+            statusChart.resize();
+            trendChart.resize();
+        });
+    </script>
+</body>
+</html>

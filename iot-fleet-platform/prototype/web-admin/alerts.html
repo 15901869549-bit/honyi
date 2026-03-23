@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>告警中心 - IoT Fleet Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background: #f0f2f5;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: #001529;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-menu {
+            padding: 16px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.65);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: white;
+            background: #1890ff;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .main-content {
+            margin-left: 240px;
+            min-height: 100vh;
+        }
+
+        .header {
+            height: 64px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+
+        .breadcrumb {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #1890ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .page-content {
+            padding: 24px;
+        }
+
+        .alert-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .alert-stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-icon-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-icon-wrapper.red {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .stat-icon-wrapper.orange {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .stat-icon-wrapper.yellow {
+            background: #fffbe6;
+            color: #ffc53d;
+        }
+
+        .stat-icon-wrapper.blue {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .stat-content {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #262626;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .alert-tabs {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+
+        .tabs-header {
+            display: flex;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 0 24px;
+        }
+
+        .tab-item {
+            padding: 16px 24px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab-item:hover {
+            color: #1890ff;
+        }
+
+        .tab-item.active {
+            color: #1890ff;
+            border-bottom-color: #1890ff;
+        }
+
+        .tab-badge {
+            position: absolute;
+            top: 12px;
+            right: 8px;
+            background: #ff4d4f;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .alert-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .alert-table th {
+            background: #fafafa;
+            padding: 12px 24px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .alert-table td {
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .alert-table tr:hover {
+            background: #fafafa;
+        }
+
+        .level-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .level-critical {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .level-error {
+            background: #fff2e8;
+            color: #fa541c;
+        }
+
+        .level-warning {
+            background: #fffbe6;
+            color: #d48806;
+        }
+
+        .level-info {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .status-pending {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .status-processing {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .status-resolved {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        .btn-default {
+            background: white;
+            border: 1px solid #d9d9d9;
+            color: #666;
+        }
+
+        .btn-default:hover {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            padding: 16px 24px;
+            gap: 8px;
+        }
+
+        .page-btn {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .page-btn:hover, .page-btn.active {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        @media (max-width: 1200px) {
+            .alert-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .alert-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-robot"></i>
+            <span style="margin-left: 8px;">IoT Fleet</span>
+        </div>
+        <nav class="nav-menu">
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>总览看板</span>
+            </a>
+            <a href="map.html" class="nav-item">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>地图监控</span>
+            </a>
+            <a href="devices.html" class="nav-item">
+                <i class="fas fa-robot"></i>
+                <span>设备管理</span>
+            </a>
+            <a href="fleet.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>编队管理</span>
+            </a>
+            <a href="alerts.html" class="nav-item active">
+                <i class="fas fa-bell"></i>
+                <span>告警中心</span>
+            </a>
+            <a href="screen.html" class="nav-item">
+                <i class="fas fa-desktop"></i>
+                <span>数据大屏</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="breadcrumb">
+                首页 / 告警中心
+            </div>
+            <div class="header-right">
+                <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <div class="avatar">管</div>
+                    <span>管理员</span>
+                    <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <!-- 告警统计 -->
+            <div class="alert-stats">
+                <div class="alert-stat-card">
+                    <div class="stat-icon-wrapper red">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" style="color: #ff4d4f;">3</div>
+                        <div class="stat-label">未处理告警</div>
+                    </div>
+                </div>
+                <div class="alert-stat-card">
+                    <div class="stat-icon-wrapper orange">
+                        <i class="fas fa-fire"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" style="color: #fa8c16;">0</div>
+                        <div class="stat-label">严重告警</div>
+                    </div>
+                </div>
+                <div class="alert-stat-card">
+                    <div class="stat-icon-wrapper yellow">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" style="color: #d48806;">5</div>
+                        <div class="stat-label">警告告警</div>
+                    </div>
+                </div>
+                <div class="alert-stat-card">
+                    <div class="stat-icon-wrapper blue">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" style="color: #1890ff;">12</div>
+                        <div class="stat-label">今日已解决</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 告警表格 -->
+            <div class="alert-tabs">
+                <div class="tabs-header">
+                    <div class="tab-item active">
+                        全部告警
+                        <span class="tab-badge">8</span>
+                    </div>
+                    <div class="tab-item">
+                        未处理
+                        <span class="tab-badge">3</span>
+                    </div>
+                    <div class="tab-item">处理中</div>
+                    <div class="tab-item">已解决</div>
+                    <div class="tab-item" style="margin-left: auto;">
+                        <i class="fas fa-cog"></i> 告警规则
+                    </div>
+                </div>
+
+                <table class="alert-table">
+                    <thead>
+                        <tr>
+                            <th>告警级别</th>
+                            <th>告警内容</th>
+                            <th>设备/编队</th>
+                            <th>位置</th>
+                            <th>触发时间</th>
+                            <th>持续时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span class="level-badge level-error">
+                                    <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    错误
+                                </span>
+                            </td>
+                            <td>
+                                <strong>电机过热</strong>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">电机温度超过100°C阈值</div>
+                            </td>
+                            <td>FCU003</td>
+                            <td>C区维修站</td>
+                            <td>2026-03-23 10:05:23</td>
+                            <td>25分钟</td>
+                            <td>
+                                <span class="status-badge status-pending">未处理</span>
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-primary">确认</button>
+                                    <button class="btn btn-default">详情</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="level-badge level-warning">
+                                    <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    警告
+                                </span>
+                            </td>
+                            <td>
+                                <strong>电量过低</strong>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">电池电量低于20%</div>
+                            </td>
+                            <td>FCU015</td>
+                            <td>A区仓库</td>
+                            <td>2026-03-23 09:58:12</td>
+                            <td>32分钟</td>
+                            <td>
+                                <span class="status-badge status-pending">未处理</span>
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-primary">确认</button>
+                                    <button class="btn btn-default">详情</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="level-badge level-warning">
+                                    <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    警告
+                                </span>
+                            </td>
+                            <td>
+                                <strong>队形偏差</strong>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">编队成员位置偏差超过0.5m</div>
+                            </td>
+                            <td>Fleet-A002</td>
+                            <td>C区装卸区</td>
+                            <td>2026-03-23 09:45:33</td>
+                            <td>45分钟</td>
+                            <td>
+                                <span class="status-badge status-processing">处理中</span>
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-primary">完成</button>
+                                    <button class="btn btn-default">详情</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="level-badge level-info">
+                                    <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    提示
+                                </span>
+                            </td>
+                            <td>
+                                <strong>任务完成</strong>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">运输任务已成功完成</div>
+                            </td>
+                            <td>Fleet-A001</td>
+                            <td>A区仓库</td>
+                            <td>2026-03-23 09:30:00</td>
+                            <td>--</td>
+                            <td>
+                                <span class="status-badge status-resolved">已解决</span>
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-default">详情</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="level-badge level-warning">
+                                    <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    警告
+                                </span>
+                            </td>
+                            <td>
+                                <strong>通信延迟</strong>
+                                <div style="font-size: 12px; color: #999; margin-top: 4px;">设备响应时间超过5秒</div>
+                            </td>
+                            <td>FCU022</td>
+                            <td>B区停车场</td>
+                            <td>2026-03-23 08:15:45</td>
+                            <td>2小时</td>
+                            <td>
+                                <span class="status-badge status-resolved">已解决</span>
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-default">详情</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="pagination">
+                    <button class="page-btn" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="page-btn active">1</button>
+                    <button class="page-btn">2</button>
+                    <button class="page-btn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Fleet Platform - 智能跟随机器人IOT平台架构文档</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .nav-item {
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: #6366f1;
+            border-right: 3px solid #6366f1;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .code-block {
+            background: #1e293b;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .api-method {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .method-get { background: #dbeafe; color: #1e40af; }
+        .method-post { background: #dcfce7; color: #166534; }
+        .method-put { background: #fef3c7; color: #92400e; }
+        .method-delete { background: #fee2e2; color: #991b1b; }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-p0 { background: #fee2e2; color: #991b1b; }
+        .status-p1 { background: #fef3c7; color: #92400e; }
+        .status-p2 { background: #dbeafe; color: #1e40af; }
+        .status-done { background: #dcfce7; color: #166534; }
+
+        .mermaid {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .tech-stack-item {
+            transition: all 0.2s;
+        }
+
+        .tech-stack-item:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-robot text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">IoT Fleet Platform</h1>
+                        <p class="text-sm text-white/80">智能跟随机器人IOT平台架构文档 v1.0</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="px-3 py-1 bg-white/20 rounded-full text-sm">
+                        <i class="fas fa-circle text-green-400 text-xs mr-2"></i>文档版本 V1.0
+                    </span>
+                    <a href="#" class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition">
+                        <i class="fas fa-github"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-white shadow-lg sticky top-[73px] h-[calc(100vh-73px)] overflow-y-auto">
+            <nav class="p-4">
+                <div class="mb-6">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">文档导航</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <button onclick="showSection('overview')" class="nav-item active w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="overview">
+                                <i class="fas fa-home w-5"></i>
+                                <span>项目概览</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('background')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="background">
+                                <i class="fas fa-book w-5"></i>
+                                <span>项目背景</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('architecture')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="architecture">
+                                <i class="fas fa-sitemap w-5"></i>
+                                <span>系统架构</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('modules')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="modules">
+                                <i class="fas fa-cubes w-5"></i>
+                                <span>功能模块</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('api')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="api">
+                                <i class="fas fa-plug w-5"></i>
+                                <span>接口设计</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('mqtt')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="mqtt">
+                                <i class="fas fa-broadcast-tower w-5"></i>
+                                <span>MQTT协议</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('database')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="database">
+                                <i class="fas fa-database w-5"></i>
+                                <span>数据模型</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="showSection('roadmap')" class="nav-item w-full text-left px-4 py-2 rounded-lg flex items-center gap-3" data-section="roadmap">
+                                <i class="fas fa-road w-5"></i>
+                                <span>开发路线</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">技术栈</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">Python</span>
+                        <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">FastAPI</span>
+                        <span class="px-2 py-1 bg-cyan-100 text-cyan-700 rounded text-xs">MongoDB</span>
+                        <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">InfluxDB</span>
+                        <span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">Redis</span>
+                        <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded text-xs">EMQX</span>
+                        <span class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs">React</span>
+                    </div>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8">
+            <!-- Overview Section -->
+            <section id="overview" class="section active">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">项目概览</h2>
+                    <p class="text-gray-600">智能跟随机器人IOT平台 - 云端"智慧大脑"与"指挥中心"</p>
+                </div>
+
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                            <i class="fas fa-robot text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800">1+N</h3>
+                        <p class="text-sm text-gray-500">编队运输模式</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                            <i class="fas fa-microchip text-green-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800">5+</h3>
+                        <p class="text-sm text-gray-500">核心微服务</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                            <i class="fas fa-bolt text-purple-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800">&lt;3s</h3>
+                        <p class="text-sm text-gray-500">端到端延迟</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                            <i class="fas fa-chart-line text-orange-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800">10K+</h3>
+                        <p class="text-sm text-gray-500">支持设备规模</p>
+                    </div>
+                </div>
+
+                <!-- System Architecture Diagram -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-project-diagram text-indigo-600"></i>
+                        系统架构概览
+                    </h3>
+                    <div class="mermaid">
+graph TB
+    subgraph Frontend["前端接入层"]
+        Web["Web管理后台<br/>React + Ant Design"]
+        Mobile["移动端APP<br/>Flutter"]
+        Screen["数据大屏<br/>WebGL"]
+    end
+
+    subgraph Gateway["网关层"]
+        Nginx["Nginx<br/>负载均衡"]
+    end
+
+    subgraph Services["微服务层"]
+        Device["设备管理服务<br/>Port:8001"]
+        Monitor["实时监控服务<br/>Port:8002"]
+        Alert["告警中心服务<br/>Port:8003"]
+        Dispatch["任务调度服务<br/>Port:8004"]
+    end
+
+    subgraph DataLayer["数据层"]
+        Mongo["MongoDB<br/>设备档案"]
+        Influx["InfluxDB<br/>时序数据"]
+        Redis["Redis<br/>缓存/会话"]
+    end
+
+    subgraph IoTHub["IoT接入层"]
+        EMQX["EMQX MQTT Broker"]
+    end
+
+    subgraph Devices["设备层"]
+        FCU["FCU跟随机器人"]
+        Nav["领航器"]
+        UWB["UWB基站"]
+    end
+
+    Web --> Nginx
+    Mobile --> Nginx
+    Screen --> Nginx
+
+    Nginx --> Device
+    Nginx --> Monitor
+    Nginx --> Alert
+    Nginx --> Dispatch
+
+    Device --> Mongo
+    Device --> Redis
+    Monitor --> Mongo
+    Monitor --> Influx
+    Alert --> Mongo
+    Dispatch --> Redis
+
+    Device -.MQTT.-> EMQX
+    Monitor -.WebSocket.-> Web
+
+    EMQX <-->|MQTT over TLS| FCU
+    EMQX <-->|MQTT over TLS| Nav
+    EMQX <-->|MQTT over TLS| UWB
+
+    FCU -.UWB/LAN.-> Nav
+                    </div>
+                </div>
+
+                <!-- Core Features -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-star text-yellow-500"></i>
+                            核心价值主张
+                        </h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                                <div>
+                                    <span class="font-medium">资产透明化</span>
+                                    <p class="text-sm text-gray-500">每台机器人的数字孪生，位置、状态、关系一目了然</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                                <div>
+                                    <span class="font-medium">运营智能化</span>
+                                    <p class="text-sm text-gray-500">自动完成运输任务分配、编队动态管理与异常重调度</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                                <div>
+                                    <span class="font-medium">运维主动化</span>
+                                    <p class="text-sm text-gray-500">故障前预警，结合远程诊断与OTA，降低停机时间</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                                <div>
+                                    <span class="font-medium">数据资产化</span>
+                                    <p class="text-sm text-gray-500">运营数据转化为效率报告、碳减排证明及行业洞察</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-users text-indigo-600"></i>
+                            目标用户
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user-shield text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">运维管理员</p>
+                                    <p class="text-sm text-gray-500">日常监控、异常处理、任务派发与效能分析</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-hard-hat text-green-600"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">现场操作员</p>
+                                    <p class="text-sm text-gray-500">作为领航员，查看任务、接收告警，与机器人协同</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-chart-pie text-purple-600"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">数据分析师</p>
+                                    <p class="text-sm text-gray-500">分析运营数据，优化调度策略，评估商业效益</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Background Section -->
+            <section id="background" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">项目背景</h2>
+                    <p class="text-gray-600">了解智能跟随机器人IOT平台的产生背景与价值定位</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+                    <h3 class="text-lg font-semibold mb-4">产品愿景</h3>
+                    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-6 border-l-4 border-indigo-500">
+                        <p class="text-lg text-gray-700 leading-relaxed">
+                            构建一个面向<strong>"1+N"智能跟随机器人编队运输场景</strong>的云端"智慧大脑"与"指挥中心"，
+                            通过设备全生命周期管理、实时数字孪生、智能任务调度、预测性运维及数据价值挖掘，
+                            实现机器人资产的高效、可靠、低成本运营，并支撑租赁、碳交易等创新商业模式。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-industry text-blue-600"></i>
+                            应用场景
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex gap-4">
+                                <div class="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-warehouse text-blue-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">仓储物流</h4>
+                                    <p class="text-sm text-gray-500">仓库内货物搬运、分拣、配送自动化</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-building text-green-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">园区运输</h4>
+                                    <p class="text-sm text-gray-500">工业园区、物流园区内的物料转运</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="w-16 h-16 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-plane text-purple-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">机场/港口</h4>
+                                    <p class="text-sm text-gray-500">行李搬运、货物转运等场景</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-sitemap text-indigo-600"></i>
+                            "1+N" 编队模式
+                        </h3>
+                        <div class="mermaid">
+flowchart LR
+    subgraph Formation["编队运输模式"]
+        Leader["1 x 领航器 NAV_MASTER"]
+        F1["跟随机器人 1 FCU"]
+        F2["跟随机器人 2 FCU"]
+        FN["跟随机器人 N FCU"]
+    end
+
+    Leader -. UWB定位 .-> F1
+    Leader -. UWB定位 .-> F2
+    Leader -. UWB定位 .-> FN
+
+    classDef leaderClass fill:#dbeafe,stroke:#3b82f6,stroke-width:2px
+    classDef followerClass fill:#dcfce7,stroke:#22c55e,stroke-width:2px
+
+    class Leader leaderClass
+    class F1,F2,FN followerClass
+                        </div>
+                        <div class="mt-4 text-sm text-gray-600">
+                            <p class="mb-2"><strong>1</strong> 台领航器（人工/自动驾驶）带领 <strong>N</strong> 台跟随机器人</p>
+                            <p>通过UWB/激光雷达实现精确定位与编队保持</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">与FCU的边界定义</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-3 text-left font-semibold">职责方</th>
+                                    <th class="px-4 py-3 text-left font-semibold">主要职责</th>
+                                    <th class="px-4 py-3 text-left font-semibold">技术实现</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                <tr>
+                                    <td class="px-4 py-4">
+                                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">云端平台</span>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <ul class="list-disc list-inside text-gray-600">
+                                            <li>宏观调度、智能算法</li>
+                                            <li>数据聚合、可视化</li>
+                                            <li>商业逻辑</li>
+                                        </ul>
+                                    </td>
+                                    <td class="px-4 py-4 text-gray-600">Python FastAPI + MongoDB + InfluxDB</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 rounded font-medium">FCU边缘端</span>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <ul class="list-disc list-inside text-gray-600">
+                                            <li>精准控制、实时传感</li>
+                                            <li>本地安全决策</li>
+                                            <li>指令执行、原始数据上报</li>
+                                        </ul>
+                                    </td>
+                                    <td class="px-4 py-4 text-gray-600">嵌入式RTOS + 运动控制算法</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <p class="text-sm text-yellow-800">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            <strong>协同原则：</strong>平台下指令，FCU做执行；FCU报状态，平台做分析。
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Architecture Section -->
+            <section id="architecture" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">系统架构</h2>
+                    <p class="text-gray-600">分层架构设计与技术选型说明</p>
+                </div>
+
+                <!-- Layered Architecture -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+                    <h3 class="text-lg font-semibold mb-6">分层架构</h3>
+                    <div class="space-y-4">
+                        <!-- Layer 1: Frontend -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-desktop mb-1"></i>
+                                    <p class="text-sm font-medium">前端层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1 grid grid-cols-3 gap-3">
+                                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                                    <p class="font-medium text-blue-900">Web管理后台</p>
+                                    <p class="text-xs text-blue-700">React + Ant Design 5</p>
+                                </div>
+                                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                                    <p class="font-medium text-blue-900">移动端APP</p>
+                                    <p class="text-xs text-blue-700">Flutter（领航器使用）</p>
+                                </div>
+                                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                                    <p class="font-medium text-blue-900">数据大屏</p>
+                                    <p class="text-xs text-blue-700">React + ECharts</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="flex justify-center">
+                            <i class="fas fa-arrow-down text-gray-300"></i>
+                        </div>
+
+                        <!-- Layer 2: Gateway -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-shield-alt mb-1"></i>
+                                    <p class="text-sm font-medium">网关层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1">
+                                <div class="bg-indigo-50 rounded-lg p-3 border border-indigo-200">
+                                    <p class="font-medium text-indigo-900">Nginx</p>
+                                    <p class="text-xs text-indigo-700">负载均衡、反向代理、静态资源</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="flex justify-center">
+                            <i class="fas fa-arrow-down text-gray-300"></i>
+                        </div>
+
+                        <!-- Layer 3: Services -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-cubes mb-1"></i>
+                                    <p class="text-sm font-medium">服务层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1 grid grid-cols-4 gap-3">
+                                <div class="bg-purple-50 rounded-lg p-3 border border-purple-200">
+                                    <p class="font-medium text-purple-900">设备管理</p>
+                                    <p class="text-xs text-purple-700">Port: 8001</p>
+                                    <p class="text-xs text-gray-500 mt-1">注册/档案/控制</p>
+                                </div>
+                                <div class="bg-purple-50 rounded-lg p-3 border border-purple-200">
+                                    <p class="font-medium text-purple-900">实时监控</p>
+                                    <p class="text-xs text-purple-700">Port: 8002</p>
+                                    <p class="text-xs text-gray-500 mt-1">地图/WebSocket</p>
+                                </div>
+                                <div class="bg-purple-50 rounded-lg p-3 border border-purple-200">
+                                    <p class="font-medium text-purple-900">告警中心</p>
+                                    <p class="text-xs text-purple-700">Port: 8003</p>
+                                    <p class="text-xs text-gray-500 mt-1">规则引擎</p>
+                                </div>
+                                <div class="bg-purple-50 rounded-lg p-3 border border-purple-200 opacity-60">
+                                    <p class="font-medium text-purple-900">任务调度</p>
+                                    <p class="text-xs text-purple-700">Port: 8004</p>
+                                    <p class="text-xs text-gray-500 mt-1">V1.5版本</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="flex justify-center">
+                            <i class="fas fa-arrow-down text-gray-300"></i>
+                        </div>
+
+                        <!-- Layer 4: Data -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-database mb-1"></i>
+                                    <p class="text-sm font-medium">数据层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1 grid grid-cols-3 gap-3">
+                                <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                                    <p class="font-medium text-green-900">MongoDB</p>
+                                    <p class="text-xs text-green-700">Port: 27017</p>
+                                    <p class="text-xs text-gray-500 mt-1">设备档案、业务数据</p>
+                                </div>
+                                <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                                    <p class="font-medium text-green-900">InfluxDB</p>
+                                    <p class="text-xs text-green-700">Port: 8086</p>
+                                    <p class="text-xs text-gray-500 mt-1">遥测数据、轨迹数据</p>
+                                </div>
+                                <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                                    <p class="font-medium text-green-900">Redis</p>
+                                    <p class="text-xs text-green-700">Port: 6379</p>
+                                    <p class="text-xs text-gray-500 mt-1">缓存、会话、消息队列</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="flex justify-center">
+                            <i class="fas fa-arrow-down text-gray-300"></i>
+                        </div>
+
+                        <!-- Layer 5: IoT -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-broadcast-tower mb-1"></i>
+                                    <p class="text-sm font-medium">IoT层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1">
+                                <div class="bg-orange-50 rounded-lg p-3 border border-orange-200">
+                                    <p class="font-medium text-orange-900">EMQX MQTT Broker</p>
+                                    <p class="text-xs text-orange-700">Port: 1883/8883(TLS)</p>
+                                    <p class="text-xs text-gray-500 mt-1">设备接入、消息路由</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="flex justify-center">
+                            <i class="fas fa-arrow-down text-gray-300"></i>
+                        </div>
+
+                        <!-- Layer 6: Devices -->
+                        <div class="flex gap-4">
+                            <div class="w-32 flex-shrink-0">
+                                <div class="bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg p-3 text-center">
+                                    <i class="fas fa-robot mb-1"></i>
+                                    <p class="text-sm font-medium">设备层</p>
+                                </div>
+                            </div>
+                            <div class="flex-1 grid grid-cols-3 gap-3">
+                                <div class="bg-red-50 rounded-lg p-3 border border-red-200">
+                                    <p class="font-medium text-red-900">FCU跟随机器人</p>
+                                    <p class="text-xs text-gray-500 mt-1">自动跟随、负载运输</p>
+                                </div>
+                                <div class="bg-red-50 rounded-lg p-3 border border-red-200">
+                                    <p class="font-medium text-red-900">领航器</p>
+                                    <p class="text-xs text-gray-500 mt-1">人工驾驶、编队领队</p>
+                                </div>
+                                <div class="bg-red-50 rounded-lg p-3 border border-red-200">
+                                    <p class="font-medium text-red-900">UWB基站</p>
+                                    <p class="text-xs text-gray-500 mt-1">室内定位</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tech Stack -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-6">技术栈选型</h3>
+                    <div class="grid grid-cols-4 gap-4">
+                        <div class="tech-stack-item bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
+                            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fab fa-python text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">Python 3.11+</h4>
+                            <p class="text-xs text-gray-600 mt-1">后端开发语言</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 border border-green-200">
+                            <div class="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fas fa-bolt text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">FastAPI</h4>
+                            <p class="text-xs text-gray-600 mt-1">异步Web框架</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-cyan-50 to-cyan-100 rounded-xl p-4 border border-cyan-200">
+                            <div class="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fas fa-leaf text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">MongoDB 7.0</h4>
+                            <p class="text-xs text-gray-600 mt-1">文档型数据库</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 border border-purple-200">
+                            <div class="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fas fa-chart-line text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">InfluxDB 2.7</h4>
+                            <p class="text-xs text-gray-600 mt-1">时序数据库</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-4 border border-red-200">
+                            <div class="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fas fa-database text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">Redis 7</h4>
+                            <p class="text-xs text-gray-600 mt-1">内存数据库</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl p-4 border border-yellow-200">
+                            <div class="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fas fa-broadcast-tower text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">EMQX 5.x</h4>
+                            <p class="text-xs text-gray-600 mt-1">MQTT Broker</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-4 border border-indigo-200">
+                            <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fab fa-react text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">React 18</h4>
+                            <p class="text-xs text-gray-600 mt-1">前端框架</p>
+                        </div>
+                        <div class="tech-stack-item bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4 border border-pink-200">
+                            <div class="w-10 h-10 bg-pink-500 rounded-lg flex items-center justify-center mb-3">
+                                <i class="fab fa-docker text-white text-xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800">Docker</h4>
+                            <p class="text-xs text-gray-600 mt-1">容器化部署</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Modules Section -->
+            <section id="modules" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">功能模块</h2>
+                    <p class="text-gray-600">基于PRD定义的核心功能模块设计</p>
+                </div>
+
+                <!-- Module Cards -->
+                <div class="grid grid-cols-2 gap-6 mb-8">
+                    <!-- Module 1 -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-server text-blue-600 text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">模块一：设备与资产全生命周期管理</h3>
+                                <span class="status-badge status-p0">P0 高优先级</span>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F1.1</strong> 设备自动注册</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F1.2</strong> 档案信息管理</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F1.3</strong> 动态关系拓扑</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F1.4</strong> 电子围栏管理 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F1.5</strong> 全局资产看板</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Module 2 -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-satellite-dish text-green-600 text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">模块二：实时监控与状态透传</h3>
+                                <span class="status-badge status-p0">P0 高优先级</span>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F2.1</strong> 全局地图视图</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F2.2</strong> 编队智能识别</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F2.3</strong> 队形健康监测 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F2.4</strong> 单机数字孪生 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F2.5</strong> 多级报警中心</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Module 3 -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-tasks text-purple-600 text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">模块三：远程控制与任务调度</h3>
+                                <span class="status-badge status-p0">P0 高优先级</span>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F3.1</strong> 远程指令可靠下发</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F3.2</strong> 运输任务建模</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-check text-green-500"></i>
+                                <span><strong>F3.3</strong> 基于规则的任务分配</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F3.4</strong> 动态重调度 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F3.5</strong> 编队动态组建 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F3.6</strong> 编队智能解散 <span class="text-xs text-gray-400">P1</span></span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Module 4 -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 card-hover opacity-75">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-wrench text-orange-600 text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">模块四：运维与健康管理</h3>
+                                <span class="status-badge status-p2">P2 低优先级</span>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F4.1</strong> 预测性维护预警</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F4.2</strong> 远程诊断沙箱</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F4.3</strong> 全链路OTA管理</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <i class="fas fa-clock text-gray-400"></i>
+                                <span><strong>F4.4</strong> 数字化工单闭环</span>
+                            </li>
+                        </ul>
+                        <div class="mt-3 text-xs text-gray-500 bg-gray-100 rounded p-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            V2.0 版本实现
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Flow Diagram -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">核心业务流程</h3>
+                    <div class="mermaid">
+sequenceDiagram
+    participant U as 运维管理员
+    participant P as 平台调度服务
+    participant Q as 消息队列
+    participant C as FCU设备
+    participant M as 监控服务
+
+    U->>P: 1. 创建运输任务
+    P->>Q: 2. 任务放入队列
+    Q->>Q: 3. 执行分配算法
+    Q->>C: 4. MQTT下发任务指令
+    C->>P: 5. 回复ACK确认
+    C->>C: 6. 开始执行任务
+    C->>M: 7. 周期性上报状态
+
+    alt 任务正常完成
+        C->>M: 8. 上报"任务完成"
+        M->>P: 9. 更新任务状态
+    else 执行异常
+        C->>M: 8. 上报故障告警
+        M->>Q: 9. 触发动态重调度
+        Q->>Q: 10. 重新分配任务
+        Q->>C: 11. 下发"任务取消"
+        Q->>C2: 12. 向新机器人下发任务
+    end
+                    </div>
+                </div>
+            </section>
+
+            <!-- API Section -->
+            <section id="api" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">接口设计</h2>
+                    <p class="text-gray-600">RESTful API 设计规范与核心接口定义</p>
+                </div>
+
+                <!-- API Overview -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-semibold mb-4">接口设计原则</h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <h4 class="font-medium mb-2 flex items-center gap-2">
+                                <i class="fas fa-link text-blue-500"></i>
+                                RESTful 规范
+                            </h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• 资源命名使用名词</li>
+                                <li>• 复数形式表示集合</li>
+                                <li>• 使用HTTP方法表达操作</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <h4 class="font-medium mb-2 flex items-center gap-2">
+                                <i class="fas fa-code text-green-500"></i>
+                                统一响应格式
+                            </h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• success: 布尔值</li>
+                                <li>• data: 响应数据</li>
+                                <li>• message: 提示信息</li>
+                                <li>• error: 错误详情</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <h4 class="font-medium mb-2 flex items-center gap-2">
+                                <i class="fas fa-shield-alt text-purple-500"></i>
+                                安全规范
+                            </h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• JWT Token 认证</li>
+                                <li>• HTTPS 传输加密</li>
+                                <li>• 接口限流保护</li>
+                                <li>• 操作审计日志</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Device Service APIs -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-4">
+                        <h3 class="text-lg font-semibold flex items-center gap-2">
+                            <i class="fas fa-server"></i>
+                            设备管理服务 API (Port: 8001)
+                        </h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <!-- API 1 -->
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-post">POST</span>
+                                        <code class="text-sm font-mono">/api/v1/registration</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">设备自动注册</span>
+                                </div>
+                                <div class="p-4">
+                                    <p class="text-sm text-gray-600 mb-3">FCU首次上电后调用，完成设备注册并获取认证信息</p>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p class="text-xs font-semibold text-gray-500 mb-2">请求参数</p>
+                                            <pre class="code-block p-3 text-xs text-gray-300"><code>{
+  "sn": "FCU001",
+  "type": "FCU",
+  "hardware_version": "1.0",
+  "firmware_version": "1.1"
+}</code></pre>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-semibold text-gray-500 mb-2">响应示例</p>
+                                            <pre class="code-block p-3 text-xs text-gray-300"><code>{
+  "success": true,
+  "data": {
+    "sn": "FCU001",
+    "auth_token": "FCU001_xxx",
+    "mqtt_broker": "mqtt.example.com",
+    "mqtt_port": 1883
+  }
+}</code></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- API 2 -->
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/devices</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">获取设备列表</span>
+                                </div>
+                                <div class="p-4">
+                                    <p class="text-sm text-gray-600 mb-3">支持分页、筛选的设备列表查询</p>
+                                    <div class="flex gap-2 text-sm">
+                                        <span class="px-2 py-1 bg-gray-100 rounded">type: FCU|NAV_MASTER</span>
+                                        <span class="px-2 py-1 bg-gray-100 rounded">status: ONLINE|OFFLINE</span>
+                                        <span class="px-2 py-1 bg-gray-100 rounded">page: 1</span>
+                                        <span class="px-2 py-1 bg-gray-100 rounded">page_size: 20</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- API 3 -->
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/devices/{sn}</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">获取设备详情</span>
+                                </div>
+                            </div>
+
+                            <!-- API 4 -->
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-post">POST</span>
+                                        <code class="text-sm font-mono">/api/v1/devices/{sn}/command</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">下发远程指令</span>
+                                </div>
+                                <div class="p-4">
+                                    <p class="text-sm text-gray-600 mb-3">向设备发送控制指令（锁车、模式切换等）</p>
+                                    <pre class="code-block p-3 text-xs text-gray-300"><code>{
+  "cmd": "SET_MODE",
+  "params": {
+    "mode": "IDLE"
+  }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monitor Service APIs -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
+                    <div class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-4">
+                        <h3 class="text-lg font-semibold flex items-center gap-2">
+                            <i class="fas fa-satellite-dish"></i>
+                            实时监控服务 API (Port: 8002)
+                        </h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/map/devices</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">地图设备数据</span>
+                                </div>
+                            </div>
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/fleet</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">获取编队列表</span>
+                                </div>
+                            </div>
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/telemetry/devices/{sn}/latest</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">最新遥测数据</span>
+                                </div>
+                            </div>
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method text-purple-600 font-semibold text-xs bg-purple-100 px-2 py-1 rounded">WS</span>
+                                        <code class="text-sm font-mono">/ws/realtime</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">WebSocket 实时数据推送</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert Service APIs -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-6 py-4">
+                        <h3 class="text-lg font-semibold flex items-center gap-2">
+                            <i class="fas fa-bell"></i>
+                            告警中心服务 API (Port: 8003)
+                        </h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/alerts</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">告警列表查询</span>
+                                </div>
+                            </div>
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-post">POST</span>
+                                        <code class="text-sm font-mono">/api/v1/alerts</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">创建告警</span>
+                                </div>
+                            </div>
+                            <div class="border rounded-lg overflow-hidden">
+                                <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="api-method method-get">GET</span>
+                                        <code class="text-sm font-mono">/api/v1/rules</code>
+                                    </div>
+                                    <span class="text-sm text-gray-500">告警规则管理</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MQTT Section -->
+            <section id="mqtt" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">MQTT协议</h2>
+                    <p class="text-gray-600">设备与平台之间的MQTT通信协议规范</p>
+                </div>
+
+                <!-- MQTT Config -->
+                <div class="grid grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-cog text-blue-500"></i>
+                            连接配置
+                        </h3>
+                        <table class="w-full text-sm">
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">协议版本</td>
+                                <td class="py-2 font-medium">MQTT 3.1.1/5.0</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">Broker端口</td>
+                                <td class="py-2 font-medium">1883 / 8883(TLS)</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">KeepAlive</td>
+                                <td class="py-2 font-medium">60s</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 text-gray-500">认证方式</td>
+                                <td class="py-2 font-medium">Client ID + Token</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-exchange-alt text-green-500"></i>
+                            数据上报频率
+                        </h3>
+                        <table class="w-full text-sm">
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">心跳状态</td>
+                                <td class="py-2 font-medium">10秒</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">遥测数据</td>
+                                <td class="py-2 font-medium">1-5 Hz</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">告警事件</td>
+                                <td class="py-2 font-medium">立即</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 text-gray-500">绑定事件</td>
+                                <td class="py-2 font-medium">立即</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-layer-group text-purple-500"></i>
+                            QoS等级
+                        </h3>
+                        <table class="w-full text-sm">
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">心跳/遥测</td>
+                                <td class="py-2 font-medium">QoS 0</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">告警事件</td>
+                                <td class="py-2 font-medium">QoS 1</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-2 text-gray-500">指令下发</td>
+                                <td class="py-2 font-medium">QoS 1</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 text-gray-500">OTA通知</td>
+                                <td class="py-2 font-medium">QoS 1</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Topic Design -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-semibold mb-4">Topic设计</h3>
+                    <div class="mermaid">
+graph LR
+    subgraph DevicePub["设备上报 Topic"]
+        T1["fcu/{sn}/register"]
+        T2["fcu/{sn}/state/heartbeat"]
+        T3["fcu/{sn}/telemetry"]
+        T4["fcu/{sn}/event/alarm"]
+        T5["fcu/{sn}/event/binding"]
+    end
+
+    subgraph PlatformPub["平台下发 Topic"]
+        T6["fcu/{sn}/cmd/{type}/request"]
+        T7["fcu/{sn}/ota/inform"]
+    end
+
+    FCU["FCU设备"]
+    Platform["平台服务"]
+
+    FCU -->|publish| T1
+    FCU -->|publish| T2
+    FCU -->|publish| T3
+    FCU -->|publish| T4
+    FCU -->|publish| T5
+
+    Platform -->|publish| T6
+    Platform -->|publish| T7
+
+    T1 -->|subscribe| Platform
+    T2 -->|subscribe| Platform
+    T3 -->|subscribe| Platform
+    T4 -->|subscribe| Platform
+    T5 -->|subscribe| Platform
+
+    T6 -->|subscribe| FCU
+    T7 -->|subscribe| FCU
+                    </div>
+                </div>
+
+                <!-- Message Format -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <i class="fas fa-heartbeat text-red-500"></i>
+                                心跳消息
+                            </h3>
+                            <span class="text-xs px-2 py-1 bg-gray-100 rounded">Topic: fcu/{sn}/state/heartbeat</span>
+                        </div>
+                        <pre class="code-block p-4 text-sm text-gray-300"><code>{
+  "online": true,
+  "mode": "FOLLOW",
+  "battery": 85,
+  "faultCode": 0,
+  "timestamp": 1677654321
+}</code></pre>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <i class="fas fa-broadcast-tower text-blue-500"></i>
+                                遥测数据
+                            </h3>
+                            <span class="text-xs px-2 py-1 bg-gray-100 rounded">Topic: fcu/{sn}/telemetry</span>
+                        </div>
+                        <pre class="code-block p-4 text-sm text-gray-300"><code>{
+  "timestamp": 1677654321000,
+  "loc": {
+    "longitude": 121.4737,
+    "latitude": 31.2304,
+    "heading": 90.0
+  },
+  "speed": 1.5,
+  "distanceToLeader": 0.8,
+  "motorTemp": 45.2,
+  "battery": 85
+}</code></pre>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <i class="fas fa-exclamation-triangle text-orange-500"></i>
+                                告警事件
+                            </h3>
+                            <span class="text-xs px-2 py-1 bg-gray-100 rounded">Topic: fcu/{sn}/event/alarm</span>
+                        </div>
+                        <pre class="code-block p-4 text-sm text-gray-300"><code>{
+  "level": "ERROR",
+  "code": "E_MOTOR_OVERHEAT",
+  "message": "电机温度超过100°C",
+  "data": {
+    "temperature": 102.5,
+    "threshold": 100
+  },
+  "timestamp": 1677654321000
+}</code></pre>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <i class="fas fa-terminal text-purple-500"></i>
+                                平台指令
+                            </h3>
+                            <span class="text-xs px-2 py-1 bg-gray-100 rounded">Topic: fcu/{sn}/cmd/{type}/request</span>
+                        </div>
+                        <pre class="code-block p-4 text-sm text-gray-300"><code>{
+  "cmdId": "SET_MODE",
+  "reqId": "req_123456",
+  "params": {
+    "mode": "IDLE"
+  },
+  "timestamp": 1677654321000,
+  "timeout": 5000
+}</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Database Section -->
+            <section id="database" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">数据模型</h2>
+                    <p class="text-gray-600">核心数据实体与数据库设计</p>
+                </div>
+
+                <!-- ER Diagram -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-semibold mb-4">实体关系图</h3>
+                    <div class="mermaid">
+erDiagram
+    DEVICE ||--o{ TELEMETRY : generates
+    DEVICE ||--o{ ALARM_EVENT : triggers
+    DEVICE ||--o{ DEVICE_RELATION : has
+    DEVICE ||--o{ TRANSPORT_TASK : assigned_to
+    DEVICE }o--|| FLEET : belongs_to
+    DEVICE }o--|| CUSTOMER : belongs_to
+
+    DEVICE {
+        string id PK
+        string sn UK
+        string name
+        enum type
+        enum status
+        string hardware_version
+        string firmware_version
+        string customer_id FK
+        string fleet_id FK
+        object location
+        object telemetry
+        datetime created_at
+        datetime updated_at
+    }
+
+    TELEMETRY {
+        string id PK
+        string device_id FK
+        datetime timestamp
+        float battery_percent
+        float speed_ms
+        float distance_to_leader
+        float motor_temperature
+        object location
+    }
+
+    ALARM_EVENT {
+        string id PK
+        string device_id FK
+        enum level
+        string code
+        string message
+        enum status
+        datetime trigger_time
+        datetime resolved_time
+    }
+
+    DEVICE_RELATION {
+        string id PK
+        string source_device_id FK
+        string target_device_id FK
+        string relation_type
+        datetime created_at
+    }
+
+    FLEET {
+        string id PK
+        string name
+        string leader_device_id FK
+        enum status
+        enum formation_type
+        datetime created_at
+    }
+
+    TRANSPORT_TASK {
+        string id PK
+        int priority
+        object start_location
+        object end_location
+        float cargo_weight
+        enum status
+        string assigned_robot_id FK
+        string fleet_id FK
+    }
+
+    CUSTOMER {
+        string id PK
+        string name
+        string contact
+        datetime created_at
+    }
+                    </div>
+                </div>
+
+                <!-- Data Model Details -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-server text-cyan-500"></i>
+                            MongoDB - 设备档案
+                        </h3>
+                        <div class="code-block p-4 text-xs text-gray-300 overflow-x-auto">
+                            <pre><code>{
+  "_id": ObjectId("..."),
+  "sn": "FCU001",
+  "name": "跟随机器人-001",
+  "type": "FCU",
+  "status": "ONLINE",
+  "hardware_version": "1.0",
+  "firmware_version": "1.1",
+  "operation_mode": "FOLLOW",
+  "customer_id": "cust_001",
+  "fleet_id": "fleet_001",
+  "location": {
+    "longitude": 121.4737,
+    "latitude": 31.2304,
+    "timestamp": ISODate("...")
+  },
+  "telemetry": {
+    "battery_percent": 85,
+    "speed_ms": 1.5,
+    "motor_temperature_c": 45
+  },
+  "created_at": ISODate("2026-03-20T10:00:00Z"),
+  "updated_at": ISODate("2026-03-23T10:00:00Z"),
+  "last_online_at": ISODate("2026-03-23T10:00:00Z")
+}</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-purple-500"></i>
+                            InfluxDB - 时序数据
+                        </h3>
+                        <div class="code-block p-4 text-xs text-gray-300 overflow-x-auto">
+                            <pre><code># Line Protocol
+
+# 遥测数据
+telemetry,device_sn=FCU001
+  battery_percent=85,
+  speed_ms=1.5,
+  motor_temp=45.2,
+  latitude=31.2304,
+  longitude=121.4737
+  1677654321000000000
+
+# 告警事件
+alarm,device_sn=FCU001,level=ERROR
+  code="E_MOTOR_OVERHEAT",
+  message="电机温度过高"
+  1677654321000000000
+
+# 任务执行状态
+task_status,task_id=TASK001,device_sn=FCU001
+  status="in_progress",
+  progress_percent=65
+  1677654321000000000</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Roadmap Section -->
+            <section id="roadmap" class="section">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">开发路线</h2>
+                    <p class="text-gray-600">版本规划与发布路线图</p>
+                </div>
+
+                <!-- Timeline -->
+                <div class="relative">
+                    <!-- Timeline Line -->
+                    <div class="absolute left-1/2 transform -translate-x-1/2 h-full w-1 bg-gray-200"></div>
+
+                    <!-- V1.0 -->
+                    <div class="relative mb-12">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="bg-blue-500 text-white px-4 py-2 rounded-full font-semibold z-10">
+                                V1.0 基础监控
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500 mb-2">2026年 Q3</p>
+                                <h4 class="font-semibold text-lg">基础监控版本</h4>
+                                <p class="text-sm text-gray-600 mt-2">实现设备接入、基础定位监控、远程控制与报警</p>
+                            </div>
+                            <div class="bg-white rounded-xl shadow-sm p-4">
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>设备自动注册 (F1.1)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>档案信息管理 (F1.2)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>全局资产看板 (F1.5)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>全局地图视图 (F2.1)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>多级报警中心 (F2.5)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-500"></i>
+                                        <span>远程指令下发 (F3.1)</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- V1.5 -->
+                    <div class="relative mb-12">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="bg-purple-500 text-white px-4 py-2 rounded-full font-semibold z-10">
+                                V1.5 智能调度
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="bg-white rounded-xl shadow-sm p-4 order-2">
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>动态关系拓扑 (F1.3)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>编队智能识别 (F2.2)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>队形健康监测 (F2.3)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>运输任务建模 (F3.2)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>自动任务分配 (F3.3)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>动态重调度 (F3.4)</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="order-1">
+                                <p class="text-sm text-gray-500 mb-2">2026年 Q4</p>
+                                <h4 class="font-semibold text-lg">智能调度版本</h4>
+                                <p class="text-sm text-gray-600 mt-2">实现编队管理、任务自动调度与动态重调度</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- V2.0 -->
+                    <div class="relative mb-12">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="bg-orange-500 text-white px-4 py-2 rounded-full font-semibold z-10">
+                                V2.0 深度运维
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500 mb-2">2027年 Q1</p>
+                                <h4 class="font-semibold text-lg">深度运维版本</h4>
+                                <p class="text-sm text-gray-600 mt-2">实现数字孪生、预测性维护、远程诊断与OTA</p>
+                            </div>
+                            <div class="bg-white rounded-xl shadow-sm p-4">
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>单机数字孪生 (F2.4)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>告警根因分析 (F2.6)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>预测性维护预警 (F4.1)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>远程诊断沙箱 (F4.2)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>全链路OTA管理 (F4.3)</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- V2.5 -->
+                    <div class="relative">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="bg-green-500 text-white px-4 py-2 rounded-full font-semibold z-10">
+                                V2.5 商业智能
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="bg-white rounded-xl shadow-sm p-4 order-2">
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>编队运营效率看板 (F5.1)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>碳资产核算与报告 (F5.2)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>租赁与计费引擎 (F5.3)</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="fas fa-clock text-gray-400"></i>
+                                        <span>数据洞察报表 (F5.4)</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="order-1">
+                                <p class="text-sm text-gray-500 mb-2">2027年 Q2</p>
+                                <h4 class="font-semibold text-lg">商业智能版本</h4>
+                                <p class="text-sm text-gray-600 mt-2">实现运营分析、碳资产管理、计费与数据洞察</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-semibold mb-2">IoT Fleet Platform</h3>
+                    <p class="text-sm text-gray-400">智能跟随机器人IOT平台架构文档 v1.0</p>
+                </div>
+                <div class="text-sm text-gray-400">
+                    <p>基于 PRD V1.0 构建</p>
+                    <p class="mt-1">最后更新: 2026-03-23</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            },
+            sequence: {
+                useMaxWidth: true
+            }
+        });
+
+        // Navigation
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Show target section
+            document.getElementById(sectionId).classList.add('active');
+
+            // Update nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-section="${sectionId}"]`).classList.add('active');
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
